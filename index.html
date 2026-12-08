@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agentic Forecasting of EPS</title>
+  <link rel="preconnect" href="https://rsms.me">
+  <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="assets/app.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23000'/><path d='M3 11 L7 7 L9 9 L13 5' stroke='%23fff' stroke-width='1.6' fill='none'/></svg>">
+  <script>
+    const t = new URLSearchParams(location.search).get("theme") || localStorage.getItem("theme");
+    document.documentElement.dataset.theme = t || "dark";
+  </script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="side" id="side"></aside>
+    <main id="app"><div class="loading">loading</div></main>
+  </div>
+  <div class="drawer-bg" id="drawer-bg"></div>
+  <aside class="drawer" id="drawer"></aside>
+  <div id="tip"></div>
+  <script type="module" src="assets/js/main.js"></script>
+</body>
+</html>
