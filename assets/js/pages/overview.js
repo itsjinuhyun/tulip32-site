@@ -8,106 +8,96 @@ const auc = (x) => (x == null ? "–" : x.toFixed(2));
 const VERDICT = { works: "Works", no: "No gain", lesson: "Lesson", market: "Benchmark" };
 
 // Brier skill score per row with its 95% interval. rows: [{label, bss, lo, hi, auc, n}]
-function skillChart(rows, { labelW = 170 } = {}) {
-  const W = 560, L = labelW, R = 64, rowH = 32, H = rows.length * rowH + 30;
+function skillChart(rows, { labelW = 150 } = {}) {
+  const W = 520, L = labelW, R = 68, rowH = 34, H = rows.length * rowH + 28;
   const vals = rows.flatMap((r) => [r.bss, r.lo, r.hi, 0]).filter((v) => v != null);
   const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.06 || 0.05;
   const X = (v) => L + ((v - (lo - pad)) / (hi - lo + 2 * pad)) * (W - L - R);
-  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
-  s += `<line x1="${X(0)}" x2="${X(0)}" y1="2" y2="${H - 22}" stroke="var(--line-2)"/>`;
-  s += `<text x="${X(0)}" y="${H - 6}" text-anchor="middle" class="lbl">0 = baseline</text>`;
+  let s = `<svg class="ov-chart" viewBox="0 0 ${W} ${H}" role="img">`;
+  s += `<line x1="${X(0)}" x2="${X(0)}" y1="4" y2="${H - 20}" class="zero"/>`;
+  s += `<text x="${X(0)}" y="${H - 4}" text-anchor="middle" class="axis">baseline</text>`;
   rows.forEach((r, i) => {
-    const y = 8 + i * rowH + rowH / 2, c = r.bss > 0 ? "var(--beat)" : "var(--miss)";
+    const y = 6 + i * rowH + rowH / 2, c = r.bss > 0 ? "var(--beat)" : "var(--miss)";
     const tip = `<b>${esc(r.label)}</b><br>Brier skill <span class=m>${pct(r.bss)}</span>${r.lo != null ? `<br>95% interval <span class=m>${pct(r.lo)} to ${pct(r.hi)}</span>` : ""}<br>AUC <span class=m>${auc(r.auc)}</span> · ${int(r.n)} reports`;
-    s += `<text x="${L - 10}" y="${y + 4}" text-anchor="end" fill="var(--ink-2)" style="font-size:12px">${esc(r.label)}</text>`;
-    if (r.lo != null) s += `<line x1="${X(r.lo)}" x2="${X(r.hi)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="2.5" opacity=".5"/>`;
-    s += `<circle cx="${X(r.bss)}" cy="${y}" r="6" fill="${c}" data-tip="${esc(tip)}"/>`;
-    s += `<text class="val" x="${W - R + 10}" y="${y + 4}">${pct(r.bss)}</text>`;
+    s += `<text x="${L - 12}" y="${y + 4}" text-anchor="end" class="lab">${esc(r.label)}</text>`;
+    if (r.lo != null) s += `<line x1="${X(r.lo)}" x2="${X(r.hi)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="2" stroke-linecap="round" opacity=".45"/>`;
+    s += `<circle cx="${X(r.bss)}" cy="${y}" r="5" fill="${c}" data-tip="${esc(tip)}"/>`;
+    s += `<text x="${W - R + 12}" y="${y + 4}" class="val">${pct(r.bss)}</text>`;
   });
   return s + "</svg>";
 }
 
+const section = (title, body) => `<section class="ov-sec"><h2>${title}</h2>${body}</section>`;
+const rows = (items) => `<dl class="ov-dl">${items.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+
 export async function overview(page) {
-  const O = await load("overview.json"), P = D.project, t = O.text, c = O.counts, hd = O.headline;
+  const O = await load("overview.json"), P = D.project, t = O.text, o = t.overview || {}, c = O.counts, hd = O.headline;
   const finalRun = D.runs.find((r) => r.id === "claude-haiku-5-5/S1_20261203-163535_n1694");
-  const nRuns = (P.runs || []).length;
-  const tools = finalRun?.tools || ["get_consensus", "get_beat_history", "search_filings"];
-  const toolLabel = { get_consensus: "Analyst consensus", get_beat_history: "Beat history", search_filings: "SEC filings search" };
   const market = O.findings.find((f) => f.verdict === "market");
-
+  const [notRec, notRecStat] = O.memorization.rows;
   page.classList.add("ov");
-  page.append(h(`<div>
-    <div class="ov-eyebrow">Research project · LLM agents · forecasting</div>
-    <h1 class="ov-title">${esc(t.title)}</h1>
-    <p class="ov-lede">${esc(t.intro)}</p>
+
+  page.append(h(`<header class="ov-hero">
+    <h1>${esc(o.title || t.title)}</h1>
+    <p class="ov-sub">${esc(o.subtitle || t.intro)}</p>
     <div class="ov-facts">
-      <div><b>${int(c.companies)}</b><span>US companies</span></div>
-      <div><b>${int(c.events)}</b><span>earnings reports, ${c.first.slice(0, 4)}–${c.last.slice(0, 4)}</span></div>
-      <div><b>${int(c.filings)}</b><span>SEC filings indexed</span></div>
-      <div><b>${nRuns}</b><span>experiment runs</span></div>
-      <div><b>${usd(c.total_cost)}</b><span>total model cost</span></div>
+      <span><b>${int(c.companies)}</b> companies</span>
+      <span><b>${int(c.events)}</b> earnings reports, ${c.first.slice(0, 4)}–${c.last.slice(0, 4)}</span>
+      <span><b>${int(c.filings)}</b> SEC filings</span>
+      <span><b>${(P.runs || []).length}</b> experiments</span>
+      <span><b>${usd(c.total_cost)}</b> total model cost</span>
     </div>
-  </div>`));
+  </header>`));
 
-  page.append(h(`<section class="ov-sec"><h2>Goal</h2>
-    <div class="ov-cards c3">
-      <div class="card pad"><div class="ov-k">Question</div><p>${esc(P.question)}</p></div>
-      <div class="card pad"><div class="ov-k">Method</div><p>${esc(P.method)}</p></div>
-      <div class="card pad"><div class="ov-k">Rule</div><p>${esc(P.rule)}</p></div>
-    </div></section>`));
-
-  page.append(h(`<section class="ov-sec"><h2>Result</h2>
-    <div class="ov-cards c3">
-      <div class="card pad ov-tile"><div class="ov-big">${pct(hd.agent.bss)} <small>vs ${pct(hd.stat.bss)}</small></div>
-        <div class="ov-tk">The agent adds signal to a statistical model</div>
-        <div class="sub">Brier skill score on ${int(hd.agent.n)} reports, agent + stat model vs the stat model alone.</div></div>
-      <div class="card pad ov-tile"><div class="ov-big">${auc(hd.agent.auc)} <small>vs ${auc(hd.agent_no_filings.auc)}</small></div>
-        <div class="ov-tk">SEC filings improve ranking</div>
-        <div class="sub">AUC with filings search vs history only.</div></div>
-      <div class="card pad ov-tile"><div class="ov-big">${auc(hd.market_price.auc)} <small>vs ${auc(hd.market_agent.auc)}</small></div>
-        <div class="ov-tk">Prediction markets are still better</div>
-        <div class="sub">AUC of the Polymarket price vs the agent given that price, ${int(hd.market_price.n)} reports after the model's training cutoff.</div></div>
+  page.append(h(`<section class="ov-head">
+    <div class="ov-main">
+      <div class="ov-big">${pct(hd.agent.bss)}</div>
+      <p>Brier skill score of the final system, agent + statistical model, on ${int(hd.agent.n)} reports.
+        The statistical model alone scores ${pct(hd.stat.bss)}.</p>
     </div>
-    <div class="ov-cards c2" style="margin-top:12px">
-      <div class="card pad"><div class="card-head"><h3>Main table</h3><span class="sub">Brier skill score, 95% intervals</span></div>
-        ${skillChart([{ ...hd.agent, label: "Agent + stat model" }, { ...hd.agent_no_filings, label: "No filings + stat" }, { ...hd.stat, label: "Stat model alone" }])}</div>
-      <div class="card pad"><div class="card-head"><h3>Reports with a Polymarket market</h3><span class="sub">${int(market?.rows[0]?.n)} reports</span></div>
-        ${market ? skillChart(market.rows.filter((r) => !r.label.startsWith("+ ")), { labelW: 150 }) : ""}</div>
-    </div></section>`));
+    <div class="ov-side">
+      <div><div class="ov-mid">${auc(hd.agent.auc)} <span>vs ${auc(hd.agent_no_filings.auc)}</span></div><p>AUC with SEC filings search vs history only</p></div>
+      <div><div class="ov-mid">${auc(hd.market_price.auc)} <span>vs ${auc(hd.market_agent.auc)}</span></div><p>AUC of the Polymarket price vs the agent, after the model's training cutoff</p></div>
+    </div>
+  </section>`));
 
-  const spec = [
-    ["Model", `${finalRun?.model_label || "Claude Haiku 5.5"}, medium effort`],
-    ["Tools", tools.map((x) => toolLabel[x] || x).join(" · ")],
-    ["Loop", `up to ${P.harness_versions.find((v) => v.status === "current")?.agent?.max_model_calls || 6} model calls, then a probability and a rationale`],
-    ["Blend", "agent forecast + stat model (beat rates, analyst revisions), refit each quarter on earlier reports only"],
-    ["Cost", `${usd(finalRun?.cost_usd)} for all ${int(finalRun?.n)} reports`],
-  ];
-  page.append(h(`<section class="ov-sec"><h2>Final harness</h2>
-    <div class="card pad" id="flow"></div>
-    <div class="card" style="margin-top:12px"><table class="t kvt"><tbody>${spec.map(([k, v]) => `<tr><td>${k}</td><td class="wrap">${esc(v)}</td></tr>`).join("")}</tbody></table></div>
-    </section>`));
+  page.append(h(section("The problem", rows([
+    ["Question", esc(o.question || P.question)],
+    ["Approach", esc(o.approach || P.method)],
+    ["Constraint", esc(o.constraint || P.rule)],
+  ]))));
 
+  page.append(h(section("Results", `<div class="ov-two">
+    <figure><figcaption>All reports <span>Brier skill score, 95% intervals</span></figcaption>
+      ${skillChart([{ ...hd.agent, label: "Agent + stat model" }, { ...hd.agent_no_filings, label: "No filings + stat" }, { ...hd.stat, label: "Stat model alone" }])}</figure>
+    <figure><figcaption>Reports with a prediction market <span>${int(market?.rows[0]?.n)} reports</span></figcaption>
+      ${market ? skillChart(market.rows.filter((r) => !r.label.startsWith("+ "))) : ""}</figure>
+  </div>`)));
+
+  page.append(h(section("How it works", `<div class="ov-flow" id="flow"></div>
+    ${rows([
+      ["Model", `${esc(finalRun?.model_label || "Claude Haiku 5.5")}, medium effort, up to 6 calls per report`],
+      ["Tools", "Analyst consensus · Beat history · SEC filings search"],
+      ["Blend", "Agent forecast + statistical model (beat rates, analyst revisions), refit each quarter on earlier reports"],
+      ["Cost", `${usd(finalRun?.cost_usd)} for ${int(finalRun?.n)} reports`],
+    ])}`)));
   page.querySelector("#flow").append(finalFlow({ model: finalRun?.model_label || "Claude Haiku 5.5", filings: c.filings }));
 
-  page.append(h(`<section class="ov-sec"><h2>What we learned</h2>
-    <div class="ov-list">${O.findings.map((f) => `<div class="ov-item">
-      <span class="ov-verdict ${f.verdict}">${VERDICT[f.verdict] || esc(f.verdict)}</span>
-      <div><div class="ov-it">${esc(f.title)}</div><div class="sub">${esc(f.body)}</div></div>
-      <div class="ov-nums">${f.rows.slice(0, 4).map((r) => `<span>${esc(r.label)} <b class="${r.bss > 0 ? "good" : "bad"}">${pct(r.bss)}</b></span>`).join("")}</div>
-    </div>`).join("")}</div></section>`));
+  page.append(h(section("Findings", `<ul class="ov-find">${O.findings.map((f) => `<li>
+      <span class="ov-tag ${f.verdict}">${VERDICT[f.verdict] || esc(f.verdict)}</span>
+      <span class="ov-ft">${esc(f.title)}</span>
+      <span class="ov-fn">${f.rows.slice(0, 2).map((r) => `<span>${esc(r.label)} <b>${pct(r.bss)}</b></span>`).join("")}</span>
+    </li>`).join("")}</ul>`)));
 
-  page.append(h(`<section class="ov-sec"><h2>Integrity</h2>
-    <div class="ov-cards c2">
-      <div class="card pad"><div class="ov-k">No lookahead</div><p>${esc(t.integrity.rule)}</p></div>
-      <div class="card pad"><div class="ov-k">Memorization test</div><p>${esc(t.integrity.memorization)}</p>
-        <div class="ov-nums" style="margin-top:10px">${O.memorization.rows.slice(0, 2).map((r) => `<span>${esc(r.label)} <b class="good">${pct(r.bss)}</b></span>`).join("")}</div></div>
-    </div></section>`));
+  page.append(h(section("Integrity", rows([
+    ["No lookahead", "Each tool cuts its data at 23:59 ET on the day before the announcement; every call is checked against the report and the allowed tools."],
+    ["Memorization", `Each model was asked to recite the actual EPS with no tools. On reports it cannot recall, the final system still scores ${pct(notRec?.bss)} vs ${pct(notRecStat?.bss)} for the stat model.`],
+  ]))));
 
-  page.append(h(`<section class="ov-sec"><h2>Explore</h2>
-    <div class="ov-cards c4">
-      <a class="card pad ov-link" href="#/runs"><b>Runs</b><span class="sub">every experiment, sandbox by sandbox</span></a>
-      <a class="card pad ov-link" href="#/harness"><b>Harness</b><span class="sub">agent loop, tools and prompt by version</span></a>
-      <a class="card pad ov-link" href="#/rag/sec"><b>Retrieval</b><span class="sub">SEC filings search and its evaluation</span></a>
-      <a class="card pad ov-link" href="#/memorization"><b>Memorization</b><span class="sub">what each model remembers</span></a>
-    </div></section>`));
+  page.append(h(section("Explore", `<nav class="ov-links">
+    <a href="#/runs">Runs <span>every experiment</span></a>
+    <a href="#/harness">Harness <span>loop, tools, prompt</span></a>
+    <a href="#/rag/sec">Retrieval <span>filings search</span></a>
+    <a href="#/memorization">Memorization <span>recall tests</span></a>
+  </nav>`)));
 }
