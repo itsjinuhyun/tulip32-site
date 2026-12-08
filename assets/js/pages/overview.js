@@ -1,7 +1,7 @@
 // Overview: the landing page of the public copy (goal, result, final harness, what was learned).
 // Numbers come from data/overview.json, written by site/build_resume.py (summary values only).
 import { D, h, esc, int, usd, load } from "../lib.js";
-import { harness } from "../diagram.js";
+import { finalFlow } from "./flow.js";
 
 const pct = (x, d = 1) => (x == null ? "–" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%`);
 const auc = (x) => (x == null ? "–" : x.toFixed(2));
@@ -83,9 +83,11 @@ export async function overview(page) {
     ["Cost", `${usd(finalRun?.cost_usd)} for all ${int(finalRun?.n)} reports`],
   ];
   page.append(h(`<section class="ov-sec"><h2>Final harness</h2>
-    <div class="card pad diagram">${harness(tools, { model: finalRun?.model_label || "Claude Haiku 5.5", cutoff: finalRun?.model_cutoff, nEvents: c.events })}</div>
+    <div class="card pad" id="flow"></div>
     <div class="card" style="margin-top:12px"><table class="t kvt"><tbody>${spec.map(([k, v]) => `<tr><td>${k}</td><td class="wrap">${esc(v)}</td></tr>`).join("")}</tbody></table></div>
     </section>`));
+
+  page.querySelector("#flow").append(finalFlow({ model: finalRun?.model_label || "Claude Haiku 5.5", filings: c.filings }));
 
   page.append(h(`<section class="ov-sec"><h2>What we learned</h2>
     <div class="ov-list">${O.findings.map((f) => `<div class="ov-item">

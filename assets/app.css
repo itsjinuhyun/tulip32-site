@@ -339,3 +339,37 @@ ul.clean { margin: 0; padding-left: 16px; } ul.clean li { margin: 3px 0; color: 
   .page.ov .diagram { overflow-x: auto; }
   .page.ov .diagram svg { min-width: 640px; }
 }
+
+/* ---------- final-harness flow (overview) ---------- */
+.hx-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.hx-dots { display: flex; gap: 4px; }
+.hx-dots button { width: 26px; height: 26px; border-radius: 99px; border: 1px solid var(--line-2); background: transparent; color: var(--muted); font: 500 11.5px var(--mono); cursor: pointer; }
+.hx-dots button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.hx-hint { margin-left: auto; }
+.hx-wrap { overflow-x: auto; }
+.hx-svg { width: 100%; min-width: 680px; display: block; }
+.hx-group { fill: none; stroke: var(--line-2); stroke-dasharray: 4 5; }
+.hx-glbl { fill: var(--muted); font: 11px var(--mono); }
+.hx-e { fill: none; stroke: var(--line-2); stroke-width: 1.4; transition: stroke .25s, opacity .25s; }
+.hx-e.ret { stroke-dasharray: 3 4; }
+.hx-e.on { stroke: var(--link); stroke-width: 2; stroke-dasharray: 6 6; animation: hx-flow .7s linear infinite; }
+@keyframes hx-flow { to { stroke-dashoffset: -12; } }
+.hx-elbl { fill: var(--muted); font: 10.5px var(--mono); transition: fill .25s; }
+.hx-elbl.on { fill: var(--link); }
+.hx-n { cursor: pointer; transition: opacity .25s; outline: none; }
+.hx-n rect { fill: var(--panel-2); stroke: var(--line-2); stroke-width: 1.2; transition: stroke .25s, fill .25s; }
+.hx-n.model rect { stroke: color-mix(in oklab, var(--s1) 60%, var(--line-2)); }
+.hx-n.guard rect { stroke: color-mix(in oklab, var(--beat) 60%, var(--line-2)); }
+.hx-n.data rect, .hx-n.in rect { stroke-dasharray: 4 4; fill: transparent; }
+.hx-n.out rect { stroke: color-mix(in oklab, var(--warn) 55%, var(--line-2)); }
+.hx-n text.t { fill: var(--ink); font: 600 13px var(--sans); }
+.hx-n text.s { fill: var(--muted); font: 11px var(--mono); }
+.hx-n:hover rect, .hx-n:focus-visible rect { fill: var(--hover); }
+.hx.focus .hx-n:not(.on) { opacity: .38; }
+.hx.focus .hx-e:not(.on) { opacity: .35; }
+.hx-n.on rect { stroke: var(--link); stroke-width: 2; fill: color-mix(in oklab, var(--link) 12%, var(--panel-2)); }
+.hx-cap { display: grid; grid-template-columns: 130px 1fr; gap: 12px; align-items: baseline; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); min-height: 48px; }
+.hx-k { color: var(--muted); font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: .05em; }
+.hx-x { color: var(--ink-2); font-size: 14px; line-height: 1.55; }
+@media (max-width: 900px) { .hx-cap { grid-template-columns: 1fr; gap: 4px; } .hx-hint { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hx-e.on { animation: none; } }
